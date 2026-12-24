@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Park Finder: parks near you</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script>
+  // Set the theme before the page is drawn, so a dark page never flashes white.
+  let saved = null;
+  try { saved = localStorage.getItem('theme'); } catch {}
+  document.documentElement.dataset.mode = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+</script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<main class="app">
+  <section class="panel" id="panel" aria-label="Search and results">
+    <div class="brand">
+      <span class="mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="9" r="6" fill="#fff"/><path d="M12 11v11"/></svg>
+      </span>
+      Park Finder
+      <button type="button" id="theme" class="theme"></button>
+      <button type="button" id="hide-panel" class="collapse" aria-label="Hide panel" aria-expanded="true" aria-controls="panel"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <form id="search">
+      <div class="fields">
+        <div class="field zip"><label for="zip">ZIP code or city</label>
+          <input id="zip" autocomplete="off" placeholder="e.g. 94124 or Tucson, AZ"></div>
+        <div class="field rad"><label for="rad">Within</label>
+          <select id="rad"><option value="1">1 mile</option><option value="3" selected>3 miles</option><option value="5">5 miles</option><option value="10">10 miles</option><option value="25">25 miles</option></select></div>
+      </div>
+      <div class="checks" role="group" aria-label="Show">
+        <label class="check"><input type="checkbox" name="type" value="park" checked> Parks</label>
+        <label class="check"><input type="checkbox" name="type" value="nature" checked> Nature areas</label>
+        <label class="check"><input type="checkbox" name="type" value="dog_park" checked> Dog parks</label>
+      </div>
+      <label class="check"><input type="checkbox" id="play"> Only places with a playground</label>
+      <div class="actions">
+        <button type="submit">Search</button>
+        <button type="button" id="locate" class="secondary">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"></circle><path d="M8 .8v3M8 12.2v3M.8 8h3M12.2 8h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+          Use my location
+        </button>
+        <button type="button" id="random" class="secondary" title="Search around a random park">Random</button>
+        <button type="button" id="clear" class="secondary">Reset</button>
+      </div>
+    </form>
+    <div id="status" role="status"></div>
+    <ol id="list" class="list"></ol>
+    <p class="foot">Data: Overture Maps, © OpenStreetMap contributors (ODbL). Playgrounds and access rules may be missing.</p>
+  </section>
+  <div class="mapwrap"><div id="map" role="region" aria-label="Map of results"></div>
+    <button type="button" id="show-panel" class="show-panel" aria-label="Show panel" aria-expanded="false" aria-controls="panel"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+</main>
+</body>
+</html>

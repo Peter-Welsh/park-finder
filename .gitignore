@@ -1,0 +1,6 @@
+*.parquet
+*.part
+__pycache__/
+parks_*.geojson
+parks_*.csv
+public/data/cells.new/

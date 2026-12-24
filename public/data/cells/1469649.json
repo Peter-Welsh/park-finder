@@ -1,0 +1,1 @@
+{"features":[{"type":"Feature","properties":{"id":"ffbcee68-f5fa-30a2-8266-de572bc48aae","name":"Dog park","type":"dog_park","has_playground":false,"acres":1.3},"geometry":{"type":"MultiPolygon","coordinates":[[[[-87.5003,36.84554],[-87.50072,36.84459],[-87.50022,36.84445],[-87.5,36.84494],[-87.5,36.84546],[-87.5003,36.84554]]]]}}]}
