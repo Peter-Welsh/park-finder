@@ -181,6 +181,7 @@ function filter() {
 }
 
 function reset() {
+  history.replaceState(null, '', location.pathname);
   run++;                                  // ignore a location request still in progress
   center = null;
   $('search').reset();
@@ -287,10 +288,10 @@ function render(pan) {
   map.fitBounds(bounds, view);
 }
 
-async function searchAt(lat, lon, pan, typed) {
+async function searchAt(lat, lon, pan, typed, mine) {
   const asked = ++run;
   if (!index) return;
-  center = { lat, lon };
+  center = { lat, lon, mine };
   if (!typed) $('zip').value = '';
   document.querySelector('.app').classList.add('searched');
   if (map) map.resize();
@@ -301,6 +302,7 @@ async function searchAt(lat, lon, pan, typed) {
     parks = found;
     map?.getSource('parks')?.setData(shapes());
     render(pan);
+    saveUrl();
   } catch {
     if (asked !== run) return;
     $('list').replaceChildren();
@@ -371,7 +373,7 @@ $('locate').addEventListener('click', () => {
   if (!navigator.geolocation) return fail();
   const asked = ++run;
   navigator.geolocation.getCurrentPosition(
-    (p) => { if (asked === run) searchAt(p.coords.latitude, p.coords.longitude); },
+    (p) => { if (asked === run) searchAt(p.coords.latitude, p.coords.longitude, false, false, true); },
     () => { if (asked === run) fail(); },
     { timeout: 10000 });
 });
@@ -401,7 +403,7 @@ $('random').addEventListener('click', async () => {
 });
 document.querySelectorAll('input[type="checkbox"]').forEach((box) => box.addEventListener('change', () => render()));
 // A new distance can need more grid cells.
-$('rad').addEventListener('change', () => { if (center) searchAt(center.lat, center.lon, false, true); });
+$('rad').addEventListener('change', () => { if (center) searchAt(center.lat, center.lon, false, true, center.mine); });
 
 /* ---------- Data: one file per 0.25-degree grid cell ---------- */
 
@@ -451,10 +453,10 @@ function addLink(feature) {
 
 const shapes = () => ({ type: 'FeatureCollection', features: parks });
 
-fetch('data/links.json').then((r) => (r.ok ? r.json() : [])).then((d) => { links = d; }).catch(() => {});
+const linksReady = fetch('data/links.json').then((r) => (r.ok ? r.json() : [])).then((d) => { links = d; }).catch(() => {});
 fetch('data/index.json')
   .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then((d) => { index = { ...d, set: new Set(d.cells) }; if (window.maplibregl) startMap(); })
+  .then((d) => { index = { ...d, set: new Set(d.cells) }; if (window.maplibregl) startMap(); return linksReady.then(fromUrl); })
   .catch(() => $('status').replaceChildren(el('p', null, 'Could not load the park data. Reload to try again.')));
 
 /* ---------- ZIP code and city search (lookup files made by build_lookup.py) ---------- */
@@ -524,3 +526,29 @@ $('search').addEventListener('submit', async (e) => {
     if (asked === run) say('Could not load the search data. Try again.');
   }
 });
+
+/* ---------- The search in the address bar, for sharing and for switching apps ---------- */
+
+// A person's own location is rounded to about 1 km before it goes into the address.
+function saveUrl() {
+  const text = $('zip').value.trim();
+  const places = center.mine ? 2 : 4;
+  const q = new URLSearchParams(/^\d{5}$/.test(text) ? { zip: text } : { lat: center.lat.toFixed(places), lon: center.lon.toFixed(places) });
+  if (text && !q.has('zip')) q.set('label', text);
+  q.set('r', $('rad').value);
+  history.replaceState(null, '', `?${q}`);
+}
+
+function fromUrl() {
+  const q = new URLSearchParams(location.search);
+  if ([...$('rad').options].some((o) => o.value === q.get('r'))) $('rad').value = q.get('r');
+  const lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon'));
+  if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+    const label = (q.get('label') || '').slice(0, 60);
+    $('zip').value = label;
+    searchAt(lat, lon, false, Boolean(label));
+  } else if (/^\d{5}$/.test(q.get('zip') || '')) {
+    $('zip').value = q.get('zip');
+    $('search').requestSubmit();
+  }
+}
