@@ -52,7 +52,14 @@ Cleaning rules:
 - Unnamed areas under half an acre and customers-only dog parks are dropped.
 - Nearby pieces with the same name are merged.
 
-Website links currently cover only Johnson County, Kansas. They were made with `fetch_websites_trial.py`, `add_websites.py`, `check_links.py` and `export_links.py`, which work on the earlier single-file data (`parks.geojson`).
+Website links are a separate step, run after `extract_parks_us.py`:
+
+```powershell
+python match_websites_us.py     # matches parks to Overture place listings
+python check_links_us.py        # keeps the links that load; safe to stop and restart
+```
+
+A listing must look like a park, lie inside or within 150 m of the outline, and share the park's distinctive name words. Both scripts reuse their saved results. Delete `places_web.parquet` to download listings again, and `link_status.json` to recheck addresses.
 
 ## Running locally
 
@@ -68,7 +75,7 @@ Open <http://localhost:8000>. Pushing to `main` redeploys the Render static site
 - "Playground" reflects what is mapped. No label does not prove there is none.
 - Directions aim at a point in or on the edge of the park, not necessarily an entrance.
 - ZIP and city searches center on places listed there, taken from Church Finder's data. City search needs a two-letter state and does not correct spelling.
-- Website links are few and can go stale.
+- Website links cover only some parks, can go stale and may point to the wrong park. Sites that refuse automated checks are left out.
 - Map pins are not keyboard-focusable. The numbered buttons in the list are.
 
 ## Privacy
@@ -81,8 +88,8 @@ Checks so far have been syntax checks, small throwaway tests on trial data, and 
 
 ## Next steps
 
-- Website links beyond Johnson County.
-- Amenities such as trails and restrooms.
+- Better website link coverage.
+- Amenities such as restrooms. Trails were tried and set aside: unnamed paths cluttered the map.
 - Park entrances for better directions.
 - A cache lifetime for `/data/*`.
 

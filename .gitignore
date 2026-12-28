@@ -4,3 +4,5 @@ __pycache__/
 parks_*.geojson
 parks_*.csv
 public/data/cells.new/
+links_found.json
+link_status.json

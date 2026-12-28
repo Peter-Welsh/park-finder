@@ -408,7 +408,7 @@ $('rad').addEventListener('change', () => { if (center) searchAt(center.lat, cen
 /* ---------- Data: one file per 0.25-degree grid cell ---------- */
 
 let index = null;                         // which cells exist
-let links = [];                           // checked website links, from export_links.py
+let links = {};                           // park id -> [address, wording], from check_links_us.py
 const cache = new Map();                  // cell id -> promise of its features
 
 function loadCell(id) {
@@ -446,14 +446,13 @@ async function loadAround({ lat, lon }, radius) {
 }
 
 function addLink(feature) {
-  const [lon, lat] = middle(feature);
-  const link = links.find((l) => l.name === feature.properties.name && Math.abs(l.lon - lon) < 0.03 && Math.abs(l.lat - lat) < 0.03);
-  if (link) Object.assign(feature.properties, { website: link.url, website_label: link.label });
+  const link = links[feature.properties.id];
+  if (link) Object.assign(feature.properties, { website: link[0], website_label: link[1] });
 }
 
 const shapes = () => ({ type: 'FeatureCollection', features: parks });
 
-const linksReady = fetch('data/links.json').then((r) => (r.ok ? r.json() : [])).then((d) => { links = d; }).catch(() => {});
+const linksReady = fetch('data/links.json').then((r) => (r.ok ? r.json() : {})).then((d) => { links = d; }).catch(() => {});
 fetch('data/index.json')
   .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
   .then((d) => { index = { ...d, set: new Set(d.cells) }; if (window.maplibregl) startMap(); return linksReady.then(fromUrl); })
