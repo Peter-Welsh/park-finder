@@ -196,3 +196,6 @@ noscript p { padding: 24px; }
 .app .fields { flex-direction: row; flex-wrap: nowrap; align-items: flex-end; gap: 10px; }
 .app .fields .zip { flex: 1 1 0; }
 .app .fields .rad { flex: none; width: 104px; }
+
+/* Map buttons stay above pins and bubbles. */
+.mapwrap .maplibregl-control-container > div, .show-panel { z-index: 110; }
