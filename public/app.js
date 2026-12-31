@@ -140,7 +140,7 @@ function card(r, i) {
     links.append(site);
   }
   const body = el('div', 'body');
-  body.append(el('h3', null, name), badges, el('span', 'addr', `${where}, ${acres} acres`), links);
+  body.append(el('h3', null, name), badges, el('span', 'addr', `${where}, ${acres.toLocaleString('en-US', { maximumFractionDigits: acres < 10 ? 1 : 0 })} acres`), links);
   li.append(pin, body);
   // A click on the card selects it and shows it on the map. The number button's click arrives here
   // too, and also zooms in. Links just open.
