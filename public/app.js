@@ -121,11 +121,6 @@ function card(r, i) {
   const pin = el('button', 'pin', String(i + 1));
   pin.type = 'button';
   pin.setAttribute('aria-label', `Show ${name} on the map`);
-  pin.addEventListener('click', () => {
-    if (!map) return;
-    map.easeTo({ center: [lon, lat], zoom: 15 });
-    $('map').scrollIntoView({ block: 'nearest' });
-  });
   const badges = el('div');
   badges.append(el('span', 'badge', { dog_park: 'Dog park', nature: 'Nature area' }[type] || 'Park'));
   if (play) badges.append(el('span', 'badge', 'Playground'));
@@ -147,8 +142,13 @@ function card(r, i) {
   const body = el('div', 'body');
   body.append(el('h3', null, name), badges, el('span', 'addr', `${where}, ${acres} acres`), links);
   li.append(pin, body);
-  // A click anywhere on the card selects it; the number button's click arrives here too.
-  li.addEventListener('click', () => shadeCard(i));
+  // A click on the card selects it and shows it on the map. The number button's click arrives here
+  // too, and also zooms in. Links just open.
+  li.addEventListener('click', (e) => {
+    if (e.target.closest('a')) return;
+    shadeCard(i);
+    showOnMap(i, pin.contains(e.target));
+  });
   return li;
 }
 
@@ -202,6 +202,20 @@ function reset() {
 function highlightCard(i) {
   if (!wide.matches || document.querySelector('.app').classList.contains('collapsed')) return;
   shadeCard(i)?.scrollIntoView({ block: 'nearest' });
+}
+
+// Opens a result's bubble and brings it into view. markers[0] is the search point.
+function showOnMap(i, zoomIn) {
+  const marker = markers[i + 1];
+  if (!map || !marker) return;
+  markers.forEach((m, n) => {
+    if (m.getPopup() && m.getPopup().isOpen() !== (n === i + 1)) m.togglePopup();
+  });
+  // Sit the pin below the middle, leaving room for the bubble above it.
+  const view = { center: marker.getLngLat(), offset: [0, 70] };
+  if (zoomIn) view.zoom = 15;
+  map.easeTo(view);
+  $('map').scrollIntoView({ block: 'nearest' });
 }
 
 // Shades one card, clears the rest, and returns it.
