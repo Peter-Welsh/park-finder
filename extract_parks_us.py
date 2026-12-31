@@ -7,6 +7,7 @@ import json
 import math
 import os
 import shutil
+import unicodedata
 from collections import Counter, defaultdict
 
 import duckdb
@@ -79,12 +80,23 @@ def pieces(shape, b):
     return split(shape, rows, cols)
 
 
+EXCLUDE = ("papahanaumokuakea",)    # keep in step with remove_places.py
+
+
+def excluded(name):
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    return any(x in plain for x in EXCLUDE)
+
+
 def clean(rows, dropped):
     parks, playgrounds = [], []
     for pid, name, subtype, cls, access, acres, shape in rows:
         shape = polygons(json.loads(shape))
         if not shape:
             dropped["not a polygon"] += 1
+            continue
+        if excluded(name or ""):
+            dropped["excluded by name"] += 1
             continue
         access = {a for a in (access or []) if a}
         names = [n.strip() for n in (name or "").split(";") if n.strip()]

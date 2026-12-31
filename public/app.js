@@ -140,7 +140,7 @@ function card(r, i) {
     links.append(site);
   }
   const body = el('div', 'body');
-  body.append(el('h3', null, name), badges, el('span', 'addr', `${where}, ${acres.toLocaleString('en-US', { maximumFractionDigits: acres < 10 ? 1 : 0 })} acres`), links);
+  body.append(el('h3', null, name), badges, el('span', 'addr', nearTown(lat, lon)), el('span', 'addr', `${where}, ${acres.toLocaleString('en-US', { maximumFractionDigits: acres < 10 ? 1 : 0 })} acres`), links);
   li.append(pin, body);
   // A click on the card selects it and shows it on the map. The number button's click arrives here
   // too, and also zooms in. Links just open.
@@ -266,9 +266,11 @@ function render(pan) {
     .filter((r) => r.miles <= radius)
     .sort((a, b) => a.miles - b.miles);
   const shown = found.slice(0, MAX);
+  const town = nearTown(center.lat, center.lon);
   $('status').replaceChildren(el('h2', null, found.length
     ? `${found.length} ${found.length === 1 ? 'place' : 'places'} within ${radius} mi`
     : 'No matches here. Try a wider distance or fewer filters.'));
+  if (town) $('status').append(el('p', null, town));
   if (!wide.matches && shown.length > PHONE_LIST) {
     $('status').append(el('p', null, `Tap a pin or “Show more” to see the rest of the ${shown.length} on the map.`));
   } else if (found.length > MAX) {
@@ -312,6 +314,7 @@ async function searchAt(lat, lon, pan, typed, mine) {
   $('status').replaceChildren(el('p', null, 'Searching…'));
   try {
     const found = await loadAround(center, Number($('rad').value));
+    await Promise.all([townsReady, loadAddresses(center, Number($('rad').value))]);
     if (asked !== run) return;            // a newer search or Reset took over
     parks = found;
     map?.getSource('parks')?.setData(shapes());
@@ -564,4 +567,60 @@ function fromUrl() {
     $('zip').value = q.get('zip');
     $('search').requestSubmit();
   }
+}
+
+/* ---------- Nearest town, since park outlines carry no address ---------- */
+
+const towns = new Map();                  // grid square -> city rows [name, state, lat, lon, ...]
+const square = (lat, lon) => `${Math.floor(lat * 4)},${Math.floor(lon * 4)}`;
+const townsReady = Promise.all([...'abcdefghijklmnopqrstuvwxyz_'].map((letter) =>
+  fetch(`data/cities/${letter}.json`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    for (const row of d ? d.rows : []) {
+      const key = square(row[2], row[3]);
+      if (!towns.has(key)) towns.set(key, []);
+      towns.get(key).push(row);
+    }
+  }).catch(() => {})));                   // without the file, results just go unnamed
+
+const addresses = new Map();              // map cell -> rows [lat, lon, city, state, zip]
+
+async function loadAddresses({ lat, lon }, radius) {
+  const dLat = (radius + 3) / 69, dLon = (radius + 3) / (69 * Math.cos((lat * Math.PI) / 180));
+  const wanted = [];
+  for (let row = Math.floor((lat - dLat) * 4); row <= Math.floor((lat + dLat) * 4); row++) {
+    for (let col = Math.floor((lon - dLon) * 4); col <= Math.floor((lon + dLon) * 4); col++) {
+      const id = row * 10000 + col;
+      if (addresses.has(id)) continue;
+      wanted.push(fetch(`data/near/${id}.json`).then((r) => (r.ok ? r.json() : []))
+        .then((rows) => { addresses.set(id, rows); }).catch(() => {}));
+    }
+  }
+  await Promise.all(wanted);
+}
+
+// "City, ST 12345" from the closest listed address within 3 miles. Failing that, "Near Town, ST"
+// for the closest town within about 30 miles, or "" if there is none.
+function nearTown(lat, lon) {
+  const k = Math.cos((lat * Math.PI) / 180);
+  let close = 3, address = '';
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const id = Math.floor(lat * 4 + dy) * 10000 + Math.floor(lon * 4 + dx);
+      for (const [y, x, city, state, zip] of addresses.get(id) || []) {
+        const miles = 69 * Math.hypot((x - lon) * k, y - lat);
+        if (miles < close) { close = miles; address = `${city}, ${state} ${zip}`; }
+      }
+    }
+  }
+  if (address) return address;
+  let best = 30, name = '';
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      for (const [town, state, y, x] of towns.get(square(lat + dy / 4, lon + dx / 4)) || []) {
+        const miles = 69 * Math.hypot((x - lon) * k, y - lat);
+        if (miles < best) { best = miles; name = `Near ${town}, ${state}`; }
+      }
+    }
+  }
+  return name;
 }
