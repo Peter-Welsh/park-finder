@@ -8,7 +8,7 @@ A companion to [Church Finder](https://church-finder-w0cn.onrender.com/), built 
 
 ## What it does
 
-- Search by ZIP code, city (for example `Tucson, AZ`), current location, map tap, or **Random**.
+- Search by ZIP code, city (for example `Tucson, AZ`), current location, map tap, or **Random**. **Reset** clears the search.
 - Within 1, 3, 5, 10 or 25 miles (3 by default).
 - Show any mix of parks, nature areas and dog parks, or only places with a playground.
 - Distance is measured to the nearest edge of a park, so inside it reads "You're inside".
